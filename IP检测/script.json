@@ -20,7 +20,7 @@
   "description": "智能IP检测工具，支持VPN/代理状态、风险评分、七站纯净度聚合、解锁能力检测与城市级地图展示",
   "entry": "index.tsx",
   "contributors": [],
-  "version": "1.4.0",
+  "version": "1.4.1",
   "localizedDescriptions": {
     "en": "",
     "zh": "",

@@ -3,6 +3,108 @@
 import { fetch, Device } from "scripting"
 
 export const API_URL = "http://ip-api.com/json/?lang=zh-CN"
+
+// 出口 IP 查询源：HTTPS 优先多源故障转移，ip-api 明文 HTTP 仅作最后兜底
+// （某些节点/规则会拦截 HTTP 或 ip-api 免费版限流，单源时表现为检测不到出口 IP）
+type IPInfoSource = {
+  name: string;
+  url: string;
+  normalize: (data: any) => IPInfo | null;
+};
+
+function baseInfo(partial: Partial<IPInfo>): IPInfo {
+  return {
+    query: "", country: "", countryCode: "", regionName: "", city: "",
+    isp: "", org: "", as: "", status: "success", lat: 0, lon: 0,
+    ...partial,
+  };
+}
+
+const IP_INFO_SOURCES: IPInfoSource[] = [
+  {
+    name: "ipwho.is",
+    url: "https://ipwho.is/",
+    normalize: (d) => baseInfo({
+      query: d.ip || "",
+      country: d.country || "",
+      countryCode: d.country_code || "",
+      regionName: d.region || "",
+      city: d.city || "",
+      isp: d.connection?.isp || "",
+      org: d.connection?.org || "",
+      as: d.connection?.asn ? `AS${d.connection.asn} ${d.connection.org || ""}`.trim() : "",
+      lat: d.latitude || 0,
+      lon: d.longitude || 0,
+    }),
+  },
+  {
+    name: "ipapi.co",
+    url: "https://ipapi.co/json/",
+    normalize: (d) => baseInfo({
+      query: d.ip || "",
+      country: d.country_name || "",
+      countryCode: d.country_code || "",
+      regionName: d.region || "",
+      city: d.city || "",
+      isp: d.org || "",
+      org: d.org || "",
+      as: d.asn ? `${d.asn} ${d.org || ""}`.trim() : "",
+      lat: d.latitude || 0,
+      lon: d.longitude || 0,
+    }),
+  },
+  {
+    name: "api.ip.sb",
+    url: "https://api.ip.sb/geoip",
+    normalize: (d) => baseInfo({
+      query: d.ip || "",
+      country: d.country || "",
+      countryCode: d.country_code || "",
+      regionName: d.region || "",
+      city: d.city || "",
+      isp: d.isp || "",
+      org: d.organization || d.asn_organization || "",
+      as: d.asn ? `AS${d.asn} ${d.asn_organization || ""}`.trim() : "",
+      lat: d.latitude || 0,
+      lon: d.longitude || 0,
+    }),
+  },
+  {
+    name: "ipinfo.io",
+    url: "https://ipinfo.io/json",
+    normalize: (d) => {
+      const [lat, lon] = String(d.loc || "").split(",").map(Number);
+      return baseInfo({
+        query: d.ip || "",
+        country: d.country || "",
+        countryCode: d.country || "",
+        regionName: d.region || "",
+        city: d.city || "",
+        isp: String(d.org || "").replace(/^AS\d+\s*/, ""),
+        org: String(d.org || "").replace(/^AS\d+\s*/, ""),
+        as: d.org || "",
+        lat: lat || 0,
+        lon: lon || 0,
+      });
+    },
+  },
+  {
+    name: "ip-api.com",
+    url: API_URL,
+    normalize: (d) => (d.status === "success" ? baseInfo({
+      query: d.query || "",
+      country: d.country || "",
+      countryCode: d.countryCode || "",
+      regionName: d.regionName || "",
+      city: d.city || "",
+      isp: d.isp || "",
+      org: d.org || "",
+      as: d.as || "",
+      lat: d.lat || 0,
+      lon: d.lon || 0,
+    }) : null),
+  },
+];
 // 国内IP查询源（3322最快最稳定）
 const CHINA_IP_APIS = [
   "https://ip.3322.net",           // 首选：国内服务器，纯文本
@@ -300,18 +402,33 @@ export function detectVPNStatus(
 }
 
 export async function fetchIPInfo(): Promise<IPInfo | null> {
-  try {
-    const response = await fetch(API_URL);
-    return await response.json();
-  } catch (error) {
-    console.error("获取 IP 数据失败：", error);
-    return null;
+  for (const source of IP_INFO_SOURCES) {
+    try {
+      const response = await Promise.race([
+        fetch(source.url),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("请求超时")), 5000)
+        ),
+      ]);
+      if (!response.ok) continue;
+      const data = await response.json().catch(() => null);
+      if (!data || data.error || data.success === false) continue;
+      const info = source.normalize(data);
+      if (info && info.query) {
+        console.log(`[IP检测] 出口IP: ${info.query} (${source.name})`);
+        return info;
+      }
+    } catch (error) {
+      continue;
+    }
   }
+  console.error("获取 IP 数据失败：全部数据源均无响应");
+  return null;
 }
 
 /**
  * 获取国内出口IP（用于对比检测分流代理/旁路由）
- * 优先3322.net，2秒超时快速返回
+ * 优先3322.net，每源4秒超时（慢节点2秒不够）
  */
 export async function fetchChinaIP(): Promise<string | null> {
   for (const apiUrl of CHINA_IP_APIS) {
@@ -319,7 +436,7 @@ export async function fetchChinaIP(): Promise<string | null> {
       const response = await Promise.race([
         fetch(apiUrl),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("请求超时")), 2000)
+          setTimeout(() => reject(new Error("请求超时")), 4000)
         ),
       ]);
 

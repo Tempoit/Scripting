@@ -49,7 +49,7 @@ async function loadState(): Promise<PageState> {
   if (!ipInfo) {
     return {
       loading: false,
-      error: "无法获取 IP 数据",
+      error: "无法获取出口 IP 数据（已尝试全部数据源），请检查当前节点或稍后刷新重试",
       ipInfo: null,
       riskValue: 0,
       isHomeBroadband: "未知",
