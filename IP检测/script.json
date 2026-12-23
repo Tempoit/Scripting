@@ -1,49 +1,45 @@
 {
-  "localizedNames" : {
-    "fr" : "",
-    "en" : "",
-    "ru" : "",
-    "it" : "",
-    "ja" : "",
-    "es" : "",
-    "zh" : "",
-    "de" : "",
-    "pt" : ""
+  "localizedNames": {
+    "fr": "",
+    "en": "",
+    "ru": "",
+    "it": "",
+    "ja": "",
+    "es": "",
+    "zh": "",
+    "de": "",
+    "pt": ""
   },
-  "name" : "IP检测",
-  "runInApp" : false,
-  "author" : {
-    "name" : "LChen",
-    "homepage" : "https:\/\/github.com\/Primovist",
-    "email" : "lchen@lchen.ac.cn"
+  "name": "IP检测",
+  "runInApp": false,
+  "author": {
+    "name": "LChen",
+    "homepage": "https://github.com/Primovist",
+    "email": "lchen@lchen.ac.cn"
   },
-  "description" : "智能IP检测工具，支持VPN\/代理状态、风险评分与城市级地图展示",
-  "entry" : "index.tsx",
-  "contributors" : [
-
-  ],
-  "version" : "1.3.0",
-  "localizedDescriptions" : {
-    "en" : "",
-    "zh" : "",
-    "ja" : "",
-    "pt" : "",
-    "ru" : "",
-    "it" : "",
-    "es" : "",
-    "fr" : "",
-    "de" : ""
+  "description": "智能IP检测工具，支持VPN/代理状态、风险评分、七站纯净度聚合、解锁能力检测与城市级地图展示",
+  "entry": "index.tsx",
+  "contributors": [],
+  "version": "1.4.0",
+  "localizedDescriptions": {
+    "en": "",
+    "zh": "",
+    "ja": "",
+    "pt": "",
+    "ru": "",
+    "it": "",
+    "es": "",
+    "fr": "",
+    "de": ""
   },
-  "iconImage" : "",
-  "remoteResource" : {
-    "url" : "https:\/\/github.com\/Primovist\/Scripting\/tree\/main\/IP检测",
-    "hash" : "8fd6dbf0697278193656a62be53efcf2",
-    "autoUpdateInterval" : null
+  "iconImage": "",
+  "remoteResource": {
+    "url": "https://github.com/Tempoit/Scripting/tree/main/IP检测",
+    "hash": "",
+    "autoUpdateInterval": null
   },
-  "permissions" : null,
-  "color" : "rgba(174, 109, 216, 1)",
-  "intentInputTypes" : [
-
-  ],
-  "icon" : "antenna.radiowaves.left.and.right"
+  "permissions": null,
+  "color": "rgba(174, 109, 216, 1)",
+  "intentInputTypes": [],
+  "icon": "antenna.radiowaves.left.and.right"
 }

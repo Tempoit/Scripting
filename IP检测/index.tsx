@@ -31,6 +31,8 @@ import {
   IPInfo,
 } from "./utils/ip"
 import { approximateRadiusMeters, hasCoordinates } from "./utils/map"
+import { fetchPurityAll, PurityResult } from "./utils/purity"
+import { fetchUnlockAll, UnlockResult } from "./utils/unlock"
 
 type PageState = {
   loading: boolean
@@ -124,6 +126,47 @@ function IPPage() {
     isNative: "未知",
     vpnStatus: "未知",
   })
+
+  const [purity, setPurity] = useState<{ loading: boolean; results: PurityResult[] | null }>({
+    loading: false,
+    results: null,
+  })
+  const [unlock, setUnlock] = useState<{ loading: boolean; results: UnlockResult[] | null }>({
+    loading: false,
+    results: null,
+  })
+
+  async function runPurity() {
+    if (!info?.query) return
+    setPurity({ loading: true, results: null })
+    try {
+      setPurity({ loading: false, results: await fetchPurityAll(info.query) })
+    } catch {
+      setPurity({ loading: false, results: [] })
+    }
+  }
+
+  async function runUnlock() {
+    setUnlock({ loading: true, results: null })
+    try {
+      setUnlock({ loading: false, results: await fetchUnlockAll(info?.countryCode ?? "") })
+    } catch {
+      setUnlock({ loading: false, results: [] })
+    }
+  }
+
+  function purityColor(result: PurityResult): string {
+    if (!result.ok || result.purity === null) return "secondaryLabel"
+    return result.purity >= 80 ? "systemGreen" : result.purity >= 50 ? "systemOrange" : "systemRed"
+  }
+
+  function unlockText(result: UnlockResult): string {
+    return result.status === "unlocked" ? "已解锁" : result.status === "blocked" ? "未解锁" : "未知"
+  }
+
+  function unlockColor(result: UnlockResult): string {
+    return result.status === "unlocked" ? "systemGreen" : result.status === "blocked" ? "systemRed" : "secondaryLabel"
+  }
 
   function updatePrivacyMode(enabled: boolean) {
     setPrivacyMode(enabled)
@@ -252,6 +295,48 @@ function IPPage() {
             <Spacer />
             <Text fontWeight="bold" foregroundStyle={riskColor}>{state.riskValue}%</Text>
           </HStack>
+        </Section>
+
+        <Section
+          header={<Text>纯净度检测</Text>}
+          footer={<Text>聚合 CleanIP、CheckMyIP、cdnping、IPPure、Net.Coffee、ping123、IPFinal 七站，查询当前出口 IP。</Text>}
+        >
+          <Button
+            title={purity.loading ? "检测中…" : purity.results ? "重新检测纯净度" : "开始纯净度检测"}
+            action={runPurity}
+            disabled={purity.loading || !info}
+          />
+          {purity.results?.map((result) => (
+            <HStack key={result.key}>
+              <Text>{result.name}</Text>
+              <Spacer />
+              <Text font={13} foregroundStyle="secondaryLabel">{result.detail}</Text>
+              <Text fontWeight="semibold" foregroundStyle={purityColor(result)}>
+                {result.ok ? result.scoreText : "失败"}
+              </Text>
+            </HStack>
+          ))}
+        </Section>
+
+        <Section
+          header={<Text>解锁检测</Text>}
+          footer={<Text>按当前出口地区判定 AI、流媒体与社交服务的可用性。</Text>}
+        >
+          <Button
+            title={unlock.loading ? "检测中…" : unlock.results ? "重新检测解锁" : "开始解锁检测"}
+            action={runUnlock}
+            disabled={unlock.loading}
+          />
+          {unlock.results?.map((result) => (
+            <HStack key={result.id}>
+              <Text>{result.name}</Text>
+              <Spacer />
+              <Text font={13} foregroundStyle="secondaryLabel">{result.detail}</Text>
+              <Text fontWeight="semibold" foregroundStyle={unlockColor(result)}>
+                {unlockText(result)}
+              </Text>
+            </HStack>
+          ))}
         </Section>
 
         {located ? (
